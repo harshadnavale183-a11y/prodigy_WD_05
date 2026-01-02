@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #74ebd5, #acb6e5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    color: #fff;
+}
+h1 { text-shadow: 2px 2px 4px #000; }
+.weather-box {
+    background: rgba(255,255,255,0.3);
+    padding: 25px;
+    border-radius: 20px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 0 15px #0005;
+    margin-top: 20px;
+    display: none;
+}
+input {
+    padding: 10px;
+    width: 250px;
+    border-radius: 10px;
+    border: none;
+    margin-bottom: 10px;
+    font-size: 16px;
+}
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    background: #4a90e2;
+    color: white;
+    margin: 5px;
+}
+button:hover { background: #357abd; }
+img { width: 90px; }
+.popup {
+    background: rgba(0,0,0,0.8);
+    padding: 12px 20px;
+    border-radius: 10px;
+    position: fixed;
+    top: 20px;
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Weather App</h1>
+<div class="popup" id="popup"></div>
+
+<input type="text" id="cityInput" placeholder="Enter city name...">
+<br>
+<button onclick="getWeatherByCity()">Search</button>
+<button onclick="detectCity()">Auto Detect City</button>
+
+<div class="weather-box" id="weatherBox">
+    <h2 id="locationName"></h2>
+    <img id="weatherIcon">
+    <h3 id="temperature"></h3>
+    <p id="condition"></p>
+    <p id="humidity"></p>
+    <p id="wind"></p>
+</div>
+
+<script>
+const API_KEY = "b33cab36ef1860b8b246f6b1959b5f48";
+
+function showPopup(msg) {
+    const p = document.getElementById("popup");
+    p.textContent = msg;
+    p.style.display = "block";
+    setTimeout(() => p.style.display = "none", 2000);
+}
+
+function getWeatherByCity() {
+    const city = document.getElementById("cityInput").value.trim();
+    if (!city) {
+        showPopup("Enter a city name");
+        return;
+    }
+    fetchWeather(city);
+}
+
+/* ✅ FIXED AUTO CITY DETECTION */
+function detectCity() {
+    showPopup("Detecting city...");
+    fetch("https://ip-api.com/json/")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                showPopup("City detection failed");
+                return;
+            }
+            document.getElementById("cityInput").value = data.city;
+            fetchWeather(data.city);
+        })
+        .catch(() => showPopup("Network error"));
+}
+
+function fetchWeather(city) {
+    showPopup("Loading weather...");
+    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.cod !== 200) {
+                showPopup("City not found");
+                return;
+            }
+            document.getElementById("weatherBox").style.display = "block";
+            document.getElementById("locationName").textContent =
+                `${data.name}, ${data.sys.country}`;
+            document.getElementById("temperature").textContent =
+                `${data.main.temp}°C`;
+            document.getElementById("condition").textContent =
+                data.weather[0].description;
+            document.getElementById("humidity").textContent =
+                `Humidity: ${data.main.humidity}%`;
+            document.getElementById("wind").textContent =
+                `Wind: ${data.wind.speed} m/s`;
+            document.getElementById("weatherIcon").src =
+                `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+        });
+}
+</script>
+
+</body>
+</html>
+
